@@ -19,7 +19,7 @@ esi_blueprints = ESIOpenApiProvider(
 def get_character_blueprints(token):
     operation = esi_blueprints.client.Character.GetCharactersCharacterIdBlueprints(
         character_id=token.character_id,
-        token=token.valid_access_token(),
+        token=token,
     )
 
     return operation.results()
@@ -44,7 +44,7 @@ def get_corporation_details(corporation_id):
 def get_corporation_blueprints(token, corporation_id):
     operation = esi_blueprints.client.Corporation.GetCorporationsCorporationIdBlueprints(
         corporation_id=corporation_id,
-        token=token.valid_access_token(),
+        token=token,
     )
 
     return operation.results()
