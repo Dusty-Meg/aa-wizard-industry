@@ -44,32 +44,28 @@ def _field_value(item, field_name, default=None):
     return getattr(item, field_name, default)
 
 
-def _scoped_tokens_queryset():
+def _tokens_with_scope(scope):
+    # No require_valid(): it refreshes every expired token in the queryset over SSO,
+    # one call at a time, and deletes those that fail. Applied before the scope filter
+    # that meant every token in AA, every hourly run. django-esi refreshes a token when
+    # it is used for an ESI call, and AA's esi.tasks.cleanup_token_subset deletes dead
+    # tokens, so selecting by scope is enough here.
     queryset = Token.objects.select_related("user")
 
-    if hasattr(queryset, "require_valid"):
-        queryset = queryset.require_valid()
-
     if hasattr(queryset, "require_scopes"):
-        queryset = queryset.require_scopes([app_settings.WIZARDINDUSTRY_BLUEPRINT_SCOPE])
+        queryset = queryset.require_scopes([scope])
     else:
-        queryset = queryset.filter(scopes__name=app_settings.WIZARDINDUSTRY_BLUEPRINT_SCOPE)
+        queryset = queryset.filter(scopes__name=scope)
 
     return queryset.distinct()
+
+
+def _scoped_tokens_queryset():
+    return _tokens_with_scope(app_settings.WIZARDINDUSTRY_BLUEPRINT_SCOPE)
 
 
 def _corporation_scoped_tokens_queryset():
-    queryset = Token.objects.select_related("user")
-
-    if hasattr(queryset, "require_valid"):
-        queryset = queryset.require_valid()
-
-    if hasattr(queryset, "require_scopes"):
-        queryset = queryset.require_scopes([app_settings.WIZARDINDUSTRY_CORPORATION_BLUEPRINT_SCOPE])
-    else:
-        queryset = queryset.filter(scopes__name=app_settings.WIZARDINDUSTRY_CORPORATION_BLUEPRINT_SCOPE)
-
-    return queryset.distinct()
+    return _tokens_with_scope(app_settings.WIZARDINDUSTRY_CORPORATION_BLUEPRINT_SCOPE)
 
 
 @shared_task
